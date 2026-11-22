@@ -18,6 +18,11 @@ export const API_ENDPOINTS = {
     INFO: "/youtube/info/",
     DOWNLOAD: "/youtube/download/",
   },
+  PDF_EDITOR: {
+    SAMPLES: "/pdf-editor/samples/",
+    UPLOAD: "/pdf-editor/upload/",
+    DOCUMENTS: "/pdf-editor/documents/",
+  },
 }
 
 export const RESUME_TEMPLATES = {
