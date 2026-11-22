@@ -14,6 +14,10 @@ export const API_ENDPOINTS = {
     LIST: "/resumes/",
     TEMPLATES: "/resumes/templates/",
   },
+  YOUTUBE: {
+    INFO: "/youtube/info/",
+    DOWNLOAD: "/youtube/download/",
+  },
 }
 
 export const RESUME_TEMPLATES = {

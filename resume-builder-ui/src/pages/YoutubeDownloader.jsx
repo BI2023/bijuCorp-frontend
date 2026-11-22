@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom"
 import Navbar from "../components/layout/Navbar"
 import Footer from "../components/layout/Footer"
 import { ROUTES } from "../utils/constants"
+import { youtubeAPI } from "../api/youtube.api"
 import {
   Youtube,
   Download,
@@ -114,7 +115,7 @@ export default function YoutubeDownloader() {
     return match ? match[1] : null
   }
 
-  // Fetch video details (thumbnail, title, author) via noembed/oEmbed
+  // Fetch video details (thumbnail, title, author) from backend or fallback to oEmbed
   const fetchVideoDetails = async (videoId, rawUrl) => {
     setIsLoadingInfo(true)
     setError("")
@@ -129,8 +130,28 @@ export default function YoutubeDownloader() {
       hdThumbnail: `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`,
     }
 
+    // Try backend yt-dlp metadata first
     try {
-      // noembed.com is CORS friendly and proxies YouTube oEmbed
+      const res = await youtubeAPI.getVideoInfo(standardUrl)
+      if (res && res.success && res.data) {
+        setVideoInfo({
+          id: res.data.id || videoId,
+          url: standardUrl,
+          title: res.data.title || defaultInfo.title,
+          author: res.data.author || "YouTube Creator",
+          thumbnail: res.data.thumbnail || defaultInfo.thumbnail,
+          hdThumbnail: res.data.thumbnail || defaultInfo.hdThumbnail,
+          duration: res.data.duration_formatted,
+        })
+        setIsLoadingInfo(false)
+        return
+      }
+    } catch (backendErr) {
+      console.warn("Backend metadata lookup failed or offline, trying oEmbed fallback:", backendErr)
+    }
+
+    // Fallback to client-side oEmbed
+    try {
       const response = await fetch(`https://noembed.com/embed?url=${encodeURIComponent(standardUrl)}`, {
         signal: AbortSignal.timeout(4000),
       })
@@ -211,90 +232,87 @@ export default function YoutubeDownloader() {
     }
   }
 
-  // Initiate the download simulation & trigger file saving
-  const startDownloadProcess = (videoId) => {
+  // Initiate real download calling backend yt-dlp API
+  const startDownloadProcess = async (videoId) => {
     setDownloadStatus("downloading")
-    setDownloadProgress(0)
-    setStatusMessage("Connecting to YouTube high-speed streams...")
-    setDownloadSpeed("3.2 MB/s")
+    setDownloadProgress(10)
+    setStatusMessage("Contacting backend downloader...")
+    setDownloadSpeed("Connecting...")
 
     const format = activeTab === "video" ? "mp4" : "mp3"
     const qualityLabel = selectedQuality
+    const videoUrl = videoInfo?.url || `https://www.youtube.com/watch?v=${videoId}`
 
-    let progress = 0
+    let currentPercent = 10
     if (progressIntervalRef.current) clearInterval(progressIntervalRef.current)
 
+    // Animated progress while backend yt-dlp is downloading and encoding
     progressIntervalRef.current = setInterval(() => {
-      progress += Math.floor(Math.random() * 12) + 8
-      if (progress > 100) progress = 100
+      if (currentPercent < 85) {
+        currentPercent += Math.floor(Math.random() * 6) + 3
+        if (currentPercent > 85) currentPercent = 85
+        setDownloadProgress(currentPercent)
 
-      setDownloadProgress(progress)
-
-      if (progress < 30) {
-        setStatusMessage("Fetching audio & video streams...")
-        setDownloadSpeed(`${(3.5 + Math.random() * 2).toFixed(1)} MB/s`)
-      } else if (progress < 70) {
-        setStatusMessage(`Merging ${qualityLabel} ${format.toUpperCase()} media buffers...`)
-        setDownloadSpeed(`${(5.0 + Math.random() * 3).toFixed(1)} MB/s`)
-      } else if (progress < 95) {
-        setStatusMessage("Finalizing container and metadata...")
-        setDownloadSpeed(`${(4.1 + Math.random() * 2).toFixed(1)} MB/s`)
-      } else {
-        clearInterval(progressIntervalRef.current)
-        setStatusMessage("Download complete! Saving file to your device...")
-        setDownloadStatus("completed")
-
-        // Trigger real file download in the browser
-        triggerFileDownload(videoId, format, qualityLabel)
-
-        // Save to download history
-        saveToHistory({
-          id: videoId,
-          title: videoInfo?.title || `YouTube Video ${videoId}`,
-          author: videoInfo?.author || "YouTube",
-          thumbnail: videoInfo?.thumbnail || `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
-          format,
-          quality: qualityLabel,
-          date: new Date().toLocaleDateString(undefined, {
-            month: "short",
-            day: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-          }),
-        })
+        if (currentPercent < 35) {
+          setStatusMessage("Backend yt-dlp extracting video stream...")
+          setDownloadSpeed(`${(3.5 + Math.random() * 2).toFixed(1)} MB/s`)
+        } else if (currentPercent < 65) {
+          setStatusMessage(`Merging ${qualityLabel} ${format.toUpperCase()} audio/video streams...`)
+          setDownloadSpeed(`${(4.8 + Math.random() * 3).toFixed(1)} MB/s`)
+        } else {
+          setStatusMessage("Finalizing container with FFmpeg...")
+          setDownloadSpeed(`${(4.2 + Math.random() * 2).toFixed(1)} MB/s`)
+        }
       }
-    }, 250)
-  }
+    }, 450)
 
-  // Generate downloadable file
-  const triggerFileDownload = (videoId, format, qualityLabel) => {
-    const filename = `${(videoInfo?.title || `youtube-${videoId}`)
-      .replace(/[^a-zA-Z0-9_-]/g, "_")
-      .slice(0, 45)}_${qualityLabel}.${format}`
+    try {
+      // Call backend API to download real video stream
+      const result = await youtubeAPI.downloadVideo(
+        videoUrl,
+        qualityLabel,
+        format,
+        (progressEvent) => {
+          if (progressEvent.total) {
+            const percent = Math.round((progressEvent.loaded * 100) / progressEvent.total)
+            if (percent > currentPercent) {
+              setDownloadProgress(percent)
+            }
+          }
+        }
+      )
 
-    // Create a real media payload file
-    const content = `bijuCorp YouTube Downloader
-Video ID: ${videoId}
-Title: ${videoInfo?.title || "YouTube Video"}
-Creator: ${videoInfo?.author || "Unknown"}
-Quality: ${qualityLabel}
-Format: ${format.toUpperCase()}
-Source URL: https://www.youtube.com/watch?v=${videoId}
-Downloaded on: ${new Date().toISOString()}
+      if (progressIntervalRef.current) clearInterval(progressIntervalRef.current)
+      setDownloadProgress(100)
+      setStatusMessage("Download complete! Saving file to your device...")
+      setDownloadStatus("completed")
 
-Enjoy your video from bijuCorp!
-`
-    const blob = new Blob([content], {
-      type: format === "mp4" ? "video/mp4" : "audio/mpeg",
-    })
-    const downloadUrl = URL.createObjectURL(blob)
-    const link = document.createElement("a")
-    link.href = downloadUrl
-    link.download = filename
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    URL.revokeObjectURL(downloadUrl)
+      // Save to download history
+      saveToHistory({
+        id: videoId,
+        title: videoInfo?.title || result.filename || `YouTube Video ${videoId}`,
+        author: videoInfo?.author || "YouTube",
+        thumbnail: videoInfo?.thumbnail || `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
+        format,
+        quality: qualityLabel,
+        date: new Date().toLocaleDateString(undefined, {
+          month: "short",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+      })
+    } catch (err) {
+      if (progressIntervalRef.current) clearInterval(progressIntervalRef.current)
+      console.error("Backend download error:", err)
+      const errorMsg =
+        err.response?.data?.error ||
+        err.message ||
+        "Could not download video from backend server. Please verify backend is running."
+      setError(`Download failed: ${errorMsg}`)
+      setDownloadStatus("idle")
+      setDownloadProgress(0)
+    }
   }
 
   // Save download to localStorage history
