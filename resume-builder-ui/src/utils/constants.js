@@ -22,6 +22,7 @@ export const API_ENDPOINTS = {
     SAMPLES: "/pdf-editor/samples/",
     UPLOAD: "/pdf-editor/upload/",
     DOCUMENTS: "/pdf-editor/documents/",
+    EXPORT_DOC: "/pdf-editor/export-doc/",
   },
 }
 

@@ -110,12 +110,17 @@ export const pdfEditorAPI = {
     }
   },
 
-  // Compile annotations on the backend and return the resulting PDF Blob
-  exportPdf: async (docId, annotations, filename = "document.pdf", { disposition = "attachment" } = {}) => {
+  // Compile in-place text edits & annotations on the backend and return the resulting PDF Blob
+  exportPdf: async (
+    docId,
+    annotations,
+    filename = "document.pdf",
+    { disposition = "attachment", textEdits = {} } = {}
+  ) => {
     try {
       const response = await axiosInstance.post(
         `${API_ENDPOINTS.PDF_EDITOR.DOCUMENTS}${docId}/export/`,
-        { annotations, filename, disposition },
+        { text_edits: textEdits, annotations, filename, disposition },
         { responseType: "blob" }
       )
 
@@ -130,8 +135,58 @@ export const pdfEditorAPI = {
   },
 
   // Compile edited PDF on backend and trigger browser download
-  downloadEditedPdf: async (docId, annotations, filename = "document.pdf") => {
+  downloadEditedPdf: async (docId, annotations, filename = "document.pdf", { textEdits = {} } = {}) => {
     const { blob, filename: resolvedFilename } = await pdfEditorAPI.exportPdf(docId, annotations, filename, {
+      disposition: "attachment",
+      textEdits,
+    })
+    const downloadUrl = window.URL.createObjectURL(blob)
+    const link = document.createElement("a")
+    link.href = downloadUrl
+    link.download = resolvedFilename
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    window.URL.revokeObjectURL(downloadUrl)
+    return { success: true, filename: resolvedFilename }
+  },
+
+  // Compile Doc Mode rich-text HTML into a vector PDF on the backend
+  exportDocPdf: async (
+    docId,
+    html,
+    filename = "document.pdf",
+    { pageWidth = 612, pageHeight = 792, disposition = "attachment" } = {}
+  ) => {
+    try {
+      const url = docId
+        ? `${API_ENDPOINTS.PDF_EDITOR.DOCUMENTS}${docId}/export-doc/`
+        : API_ENDPOINTS.PDF_EDITOR.EXPORT_DOC
+      const response = await axiosInstance.post(
+        url,
+        {
+          html,
+          filename,
+          page_width: pageWidth,
+          page_height: pageHeight,
+          disposition,
+        },
+        { responseType: "blob" }
+      )
+
+      const fallbackName = `${(filename || "document").replace(/\.[^/.]+$/, "")}_edited.pdf`
+      const resolvedFilename = extractFilename(response.headers["content-disposition"], fallbackName)
+      const blob = new Blob([response.data], { type: "application/pdf" })
+      return { blob, filename: resolvedFilename }
+    } catch (err) {
+      throw await parseApiError(err, "Failed to compile edited document to PDF")
+    }
+  },
+
+  // Compile Doc Mode HTML on backend and trigger browser download
+  downloadEditedDocPdf: async (docId, html, filename = "document.pdf", options = {}) => {
+    const { blob, filename: resolvedFilename } = await pdfEditorAPI.exportDocPdf(docId, html, filename, {
+      ...options,
       disposition: "attachment",
     })
     const downloadUrl = window.URL.createObjectURL(blob)
@@ -143,6 +198,24 @@ export const pdfEditorAPI = {
     document.body.removeChild(link)
     window.URL.revokeObjectURL(downloadUrl)
     return { success: true, filename: resolvedFilename }
+  },
+
+  // Sync Doc Mode edits into the active PDF session (for Layout & Sign mode)
+  commitDocToPdf: async (docId, html, filename = "document.pdf", { pageWidth = 612, pageHeight = 792 } = {}) => {
+    try {
+      const response = await axiosInstance.post(
+        `${API_ENDPOINTS.PDF_EDITOR.DOCUMENTS}${docId}/commit-doc/`,
+        {
+          html,
+          filename,
+          page_width: pageWidth,
+          page_height: pageHeight,
+        }
+      )
+      return response.data
+    } catch (err) {
+      throw await parseApiError(err, "Failed to sync document changes to PDF layout")
+    }
   },
 
   // Clean up temporary backend PDF session (best-effort)

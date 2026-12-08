@@ -64,3 +64,125 @@ body {
 #root {
   min-height: 100vh;
 }
+
+/* Google Docs / Word-style rich text editor styles matching backend PDF export */
+.pdf-doc-editor {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #1e293b;
+  outline: none;
+  word-wrap: break-word;
+}
+
+.pdf-doc-editor h1 {
+  font-size: 28px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 12px 0;
+  line-height: 1.25;
+}
+
+.pdf-doc-editor h2 {
+  font-size: 20px;
+  font-weight: 700;
+  color: #0f766e;
+  margin: 18px 0 10px 0;
+  line-height: 1.3;
+}
+
+.pdf-doc-editor h3 {
+  font-size: 16.5px;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 14px 0 6px 0;
+  line-height: 1.35;
+}
+
+.pdf-doc-editor p {
+  margin: 0 0 10px 0;
+}
+
+.pdf-doc-editor ul {
+  list-style-type: disc;
+  margin: 6px 0 12px 0;
+  padding-left: 26px;
+}
+
+.pdf-doc-editor ol {
+  list-style-type: decimal;
+  margin: 6px 0 12px 0;
+  padding-left: 26px;
+}
+
+.pdf-doc-editor li {
+  margin-bottom: 5px;
+}
+
+.pdf-doc-editor blockquote {
+  border-left: 4px solid #0f766e;
+  margin: 12px 0;
+  padding: 6px 0 6px 16px;
+  color: #475569;
+  font-style: italic;
+  background-color: #f8fafc;
+}
+
+.pdf-doc-editor hr {
+  border: 0;
+  border-top: 1px solid #cbd5e1;
+  margin: 16px 0;
+}
+
+.pdf-doc-editor table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 14px 0;
+}
+
+.pdf-doc-editor th,
+.pdf-doc-editor td {
+  border: 1px solid #cbd5e1;
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.pdf-doc-editor th {
+  background-color: #f1f5f9;
+  font-weight: 700;
+}
+
+.pdf-doc-editor img {
+  max-width: 100%;
+  height: auto;
+  margin: 8px 0;
+  border-radius: 4px;
+}
+
+.pdf-doc-editor .doc-page-break {
+  position: relative;
+  height: 28px;
+  margin: 24px -56px;
+  background: #e2e8f0;
+  border-top: 1px dashed #94a3b8;
+  border-bottom: 1px dashed #94a3b8;
+  user-select: none;
+}
+
+.pdf-doc-editor .doc-page-break::after {
+  content: "Page Break";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: #ffffff;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 2px 10px;
+  border-radius: 9999px;
+  border: 1px solid #cbd5e1;
+}
