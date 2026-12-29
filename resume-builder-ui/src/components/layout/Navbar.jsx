@@ -54,9 +54,12 @@ const Navbar = () => {
                 >
                   Create Resume
                 </Link>
-                <a href="/docs" className="text-foreground hover:text-primary transition-colors font-medium">
-                  Study Docs
-                </a>
+                <Link
+                  to={ROUTES.STUDY_DOCS}
+                  className="text-foreground hover:text-primary transition-colors font-medium"
+                >
+                  Learning Hub
+                </Link>
                 <Link
                   to={ROUTES.YOUTUBE_DOWNLOADER}
                   className="flex items-center gap-1.5 text-foreground hover:text-red-600 transition-colors font-medium"
@@ -142,9 +145,12 @@ const Navbar = () => {
               </>
             ) : (
               <>
-                <a href="/docs" className="text-foreground hover:text-primary transition-colors font-medium">
-                  Study Docs
-                </a>
+                <Link
+                  to={ROUTES.STUDY_DOCS}
+                  className="text-foreground hover:text-primary transition-colors font-medium"
+                >
+                  Learning Hub
+                </Link>
                 <Link
                   to={ROUTES.YOUTUBE_DOWNLOADER}
                   className="flex items-center gap-1.5 text-foreground hover:text-red-600 transition-colors font-medium"
@@ -222,13 +228,13 @@ const Navbar = () => {
                 >
                   Wallet ({formatCurrency(balance)})
                 </Link>
-                <a
-                  href="/docs"
+                <Link
+                  to={ROUTES.STUDY_DOCS}
                   className="text-foreground hover:text-primary py-2"
                   onClick={() => setIsMobileMenuOpen(false)}
                 >
-                  Study Docs
-                </a>
+                  Learning Hub
+                </Link>
                 <Link
                   to={ROUTES.YOUTUBE_DOWNLOADER}
                   className="text-red-600 font-medium py-2 flex items-center gap-2"
@@ -255,13 +261,13 @@ const Navbar = () => {
               </div>
             ) : (
               <div className="flex flex-col gap-3">
-                <a
-                  href="/docs"
+                <Link
+                  to={ROUTES.STUDY_DOCS}
                   className="text-foreground hover:text-primary py-2"
                   onClick={() => setIsMobileMenuOpen(false)}
                 >
-                  Study Docs
-                </a>
+                  Learning Hub
+                </Link>
                 <Link
                   to={ROUTES.YOUTUBE_DOWNLOADER}
                   className="text-red-600 font-medium py-2 flex items-center gap-2"

@@ -13,6 +13,7 @@ import MyResumes from "./pages/dashboard/MyResumes"
 import Wallet from "./pages/dashboard/Wallet"
 import Transactions from "./pages/dashboard/Transactions"
 import StudyDocs from "./pages/StudyDocs"
+import LearningTopic from "./pages/LearningTopic"
 import Projects from "./pages/Projects"
 import ProjectDetails from "./pages/ProjectDetails"
 import YoutubeDownloader from "./pages/YoutubeDownloader"
@@ -29,6 +30,9 @@ function App() {
             <Route path={ROUTES.LOGIN} element={<Login />} />
             <Route path={ROUTES.REGISTER} element={<Register />} />
             <Route path={ROUTES.STUDY_DOCS} element={<StudyDocs />} />
+            <Route path={`${ROUTES.STUDY_DOCS}/:id`} element={<LearningTopic />} />
+            <Route path="/docs" element={<Navigate to={ROUTES.STUDY_DOCS} replace />} />
+            <Route path="/learning-hub" element={<Navigate to={ROUTES.STUDY_DOCS} replace />} />
             <Route path={ROUTES.PROJECTS} element={<Projects />} />
             <Route path={`${ROUTES.PROJECTS}/:id`} element={<ProjectDetails />} />
             <Route path={ROUTES.YOUTUBE_DOWNLOADER} element={<YoutubeDownloader />} />
